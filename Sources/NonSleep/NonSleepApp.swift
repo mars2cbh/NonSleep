@@ -35,6 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         popover.contentViewController = controller
         popover.behavior = .transient
         popover.animates = true
+        AdministratorAuthorization.shared.willPresent = { [weak self] in
+            guard let self else { return }
+            self.popover.animates = false
+            self.popover.performClose(nil)
+            self.popover.animates = true
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: 30)
         item.autosaveName = "NonSleepStatusItem"
@@ -102,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func showSettingsWindow() {
+        guard !AdministratorAuthorization.shared.isPresenting else { return }
         // A sheet attached to a transient popover can remain modal after the
         // popover disappears. Keep settings in its own nonmodal window instead.
         popover.performClose(nil)
@@ -140,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        guard !AdministratorAuthorization.shared.isPresenting else { return }
         if NSApp.currentEvent?.type == .rightMouseUp {
             showQuickMenu()
         } else if popover.isShown {
@@ -150,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func showPopover() {
+        guard !AdministratorAuthorization.shared.isPresenting else { return }
         guard let button = statusItem?.button else { return }
         NSApp.activate(ignoringOtherApps: true)
         if !popover.isShown {
@@ -160,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func showQuickMenu() {
+        guard !AdministratorAuthorization.shared.isPresenting else { return }
         guard let statusItem, let button = statusItem.button else { return }
         popover.performClose(nil)
         let menu = NSMenu(title: "NonSleep")
@@ -222,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !AdministratorAuthorization.shared.isPresenting else { return false }
         if settingsWindow?.isVisible == true {
             NSApp.activate(ignoringOtherApps: true)
             settingsWindow?.makeKeyAndOrderFront(nil)

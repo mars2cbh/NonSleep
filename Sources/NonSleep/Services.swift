@@ -105,8 +105,7 @@ enum LidService {
             throw AppError.message(L10n.tr("Register the power helper for this app version in Settings → General → Closed-Lid Permission."))
         case .notInstalled:
             let command = "/usr/bin/pmset -a disablesleep \(enabled ? 1 : 0)"
-            let script = "do shell script \(PowerSettings.appleScriptString(command)) with administrator privileges"
-            _ = try await Commands.checked("/usr/bin/osascript", ["-e", script], timeout: 120)
+            try await AdministratorAuthorization.shared.run(command)
         }
         guard try await read() == enabled else {
             throw AppError.message(L10n.tr("The closed-lid sleep setting could not be verified. This Mac or macOS version may not support it."))
