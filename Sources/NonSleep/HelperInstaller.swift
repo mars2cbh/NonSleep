@@ -84,7 +84,6 @@ enum HelperInstaller {
     }
 
     private static func runPrivileged(_ script: String) async throws {
-        let appleScript = "do shell script \(PowerSettings.appleScriptString(script)) with administrator privileges"
-        _ = try await Commands.checked("/usr/bin/osascript", ["-e", appleScript], timeout: 120)
+        try await AdministratorAuthorization.shared.run(script)
     }
 }
