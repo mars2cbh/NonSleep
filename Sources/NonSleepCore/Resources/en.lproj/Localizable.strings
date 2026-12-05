@@ -172,3 +172,7 @@
 "An administrator authentication request is already open. Complete or cancel it first." = "An administrator authentication request is already open. Complete or cancel it first.";
 "Release the shortcut keys, then try again. No administrator action was started." = "Release the shortcut keys, then try again. No administrator action was started.";
 "NonSleep could not come to the foreground. Click its menu bar icon and try again." = "NonSleep could not come to the foreground. Click its menu bar icon and try again.";
+
+/* Global hotkey toast */
+"On shortcut completed" = "On shortcut completed";
+"Off shortcut completed" = "Off shortcut completed";

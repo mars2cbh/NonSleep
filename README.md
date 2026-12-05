@@ -70,6 +70,8 @@ Use these shortcuts from any app while NonSleep is running:
 
 Open **Settings → Hotkeys** to enable or disable global hotkeys, record a different combination for each feature, clear a binding, or restore the defaults. Include Control (`⌃`) or Option (`⌥`) in custom combinations. Escape cancels recording; Delete clears a binding. Changes persist across restarts. A shortcut that conflicts with another app is reported without disabling the other features.
 
+After a successful hotkey action, a toast shows the feature and On/Off result near the bottom of the screen with the pointer. It disappears after about two seconds, works over other apps and full-screen spaces, and does not take keyboard focus. Rapid changes replace the previous toast. For Do Not Disturb, it reports shortcut completion rather than confirming the actual Focus state.
+
 Closed-lid mode still uses the existing administrator permissions. Connect the On and Off shortcuts in the Do Not Disturb tab before using its hotkey. If it is not configured, the hotkey opens setup. The switch continues to show the last successful shortcut request rather than the actual macOS Focus state.
 
 ### English and Korean

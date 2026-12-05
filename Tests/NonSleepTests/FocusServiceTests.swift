@@ -40,10 +40,12 @@ final class FocusServiceTests: XCTestCase {
         XCTAssertEqual(model.shortcutOn, on.id)
         XCTAssertEqual(defaults.string(forKey: "shortcutOff"), off.id)
         service.shortcuts[0] = FocusShortcut(id: on.id, name: "Renamed on another device")
-        await model.setFocus(true)
+        let onSucceeded = await model.setFocus(true)
+        XCTAssertTrue(onSucceeded)
         XCTAssertEqual(service.runs, [on.id])
         XCTAssertEqual(model.focusRequest, true)
-        await model.setFocus(false)
+        let offSucceeded = await model.setFocus(false)
+        XCTAssertTrue(offSucceeded)
         XCTAssertEqual(service.runs, [on.id, off.id])
         XCTAssertEqual(model.focusRequest, false)
         XCTAssertNotNil(model.focusFeedback)
@@ -56,7 +58,8 @@ final class FocusServiceTests: XCTestCase {
         model.shortcutOff = off.id
         service.shortcuts = [off, FocusShortcut(id: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC", name: on.name)]
         model.showingSettings = true
-        await model.setFocus(true)
+        let succeeded = await model.setFocus(true)
+        XCTAssertFalse(succeeded, "A missing shortcut cannot produce a success toast")
         XCTAssertTrue(service.runs.isEmpty)
         XCTAssertNil(model.focusRequest)
         XCTAssertNotNil(model.focusError)
@@ -82,7 +85,8 @@ final class FocusServiceTests: XCTestCase {
         model.showingSettings = true
         await model.setFocus(true)
         service.error = AppError.message("Permission denied by Shortcuts")
-        await model.setFocus(false)
+        let succeeded = await model.setFocus(false)
+        XCTAssertFalse(succeeded, "A failed shortcut cannot produce a success toast")
         XCTAssertNil(model.focusRequest)
         XCTAssertNil(model.focusFeedback)
         XCTAssertTrue(model.focusError?.contains("Permission denied by Shortcuts") == true)

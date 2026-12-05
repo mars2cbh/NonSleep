@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var settingsObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
     private var settingsWindow: NSWindow?
+    private let hotKeyToast = HotKeyToastController()
+    private var handlingHotKey = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -37,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         popover.animates = true
         AdministratorAuthorization.shared.willPresent = { [weak self] in
             guard let self else { return }
+            self.hotKeyToast.dismiss()
             self.popover.animates = false
             self.popover.performClose(nil)
             self.popover.animates = true
@@ -72,18 +75,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func performHotKeyAction(_ action: HotKeyAction) {
-        guard model.busy == nil, !model.settings.busy else { return }
+        guard !handlingHotKey, model.busy == nil, !model.settings.busy else { return }
+        handlingHotKey = true
         Task {
+            defer { handlingHotKey = false }
+            let enabled: Bool
+            let succeeded: Bool
             switch action {
-            case .awake: model.setAwake(!model.awake)
+            case .awake:
+                enabled = !model.awake
+                succeeded = model.setAwake(enabled)
             case .lid:
                 if !model.lidKnown { await model.refresh() }
-                await model.setLid(!model.lid)
+                enabled = !model.lid
+                succeeded = await model.setLid(enabled)
             case .focus:
                 guard model.focusConfigured else { openFocusSetup(); return }
-                await model.setFocus(model.focusRequest != true)
+                enabled = model.focusRequest != true
+                succeeded = await model.setFocus(enabled)
             }
-            if model.errorMessage != nil { showPopover() }
+            if succeeded {
+                hotKeyToast.show(HotKeyToast(action: action, enabled: enabled))
+            } else if model.errorMessage != nil {
+                showPopover()
+            }
         }
     }
 

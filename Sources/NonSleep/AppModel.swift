@@ -54,15 +54,18 @@ final class AppModel: ObservableObject {
         await settings.refresh()
     }
 
-    func setAwake(_ enabled: Bool) {
+    @discardableResult
+    func setAwake(_ enabled: Bool) -> Bool {
         do {
             if enabled { try power.enable() } else { power.disable() }
             awake = enabled
-        } catch { errorMessage = error.localizedDescription }
+            return true
+        } catch { errorMessage = error.localizedDescription; return false }
     }
 
-    func setLid(_ enabled: Bool) async {
-        guard busy == nil, !settings.busy, lidKnown else { return }
+    @discardableResult
+    func setLid(_ enabled: Bool) async -> Bool {
+        guard busy == nil, !settings.busy, lidKnown else { return false }
         busy = "lid"
         defer { busy = nil }
         do {
@@ -71,7 +74,7 @@ final class AppModel: ObservableObject {
             lid = current
             guard current != enabled else {
                 if let recovery, current == recovery.originalDisabled { clearRecovery() }
-                return
+                return true
             }
             if enabled, recovery == nil {
                 let record = LidRecovery(originalDisabled: current)
@@ -83,12 +86,14 @@ final class AppModel: ObservableObject {
             try await LidService.set(enabled)
             lid = enabled
             if let recovery, enabled == recovery.originalDisabled { clearRecovery() }
+            return true
         } catch {
             if let current = try? await LidService.read() {
                 lid = current
                 if let recovery, current == recovery.originalDisabled { clearRecovery() }
             } else { lidKnown = false }
             errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -114,9 +119,10 @@ final class AppModel: ObservableObject {
         } catch { focusError = L10n.tr("Could not load shortcuts. %@", error.localizedDescription) }
     }
 
-    func setFocus(_ enabled: Bool) async {
-        guard busy == nil, !loadingShortcuts else { return }
-        guard !(enabled ? shortcutOn : shortcutOff).isEmpty else { openSettings(.focus); return }
+    @discardableResult
+    func setFocus(_ enabled: Bool) async -> Bool {
+        guard busy == nil, !loadingShortcuts else { return false }
+        guard !(enabled ? shortcutOn : shortcutOff).isEmpty else { openSettings(.focus); return false }
         busy = "focus"
         focusError = nil
         focusFeedback = nil
@@ -136,12 +142,14 @@ final class AppModel: ObservableObject {
             focusFeedback = enabled
                 ? L10n.tr("On shortcut finished. Check Do Not Disturb in Control Center; completion alone does not confirm Focus changed.")
                 : L10n.tr("Off shortcut finished. Check Do Not Disturb in Control Center; completion alone does not confirm Focus changed.")
+            return true
         } catch {
             // A shortcut may partially run before failing. Do not display a stale success state.
             focusRequest = nil
             let message = L10n.tr("Could not run the Do Not Disturb shortcut. %@ Open it in Shortcuts and run it once to check its actions and any permission prompts.", error.localizedDescription)
             focusError = message
             if !showingSettings { errorMessage = message }
+            return false
         }
     }
 
